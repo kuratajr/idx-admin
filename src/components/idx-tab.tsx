@@ -8,12 +8,15 @@ export const IdxTab = ({ className }: { className?: string }) => {
 
     return (
         <Tabs defaultValue={location.pathname} className={className}>
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="/dashboard/idx/templates" asChild>
                     <Link to="/dashboard/idx/templates">{t("Templates")}</Link>
                 </TabsTrigger>
                 <TabsTrigger value="/dashboard/idx/configs" asChild>
                     <Link to="/dashboard/idx/configs">{t("Configs")}</Link>
+                </TabsTrigger>
+                <TabsTrigger value="/dashboard/idx/node-group" asChild>
+                    <Link to="/dashboard/idx/node-group">{t("NodeGroup")}</Link>
                 </TabsTrigger>
             </TabsList>
         </Tabs>
