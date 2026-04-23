@@ -29,6 +29,8 @@ import ProfilePage from "./routes/profile"
 import SettingsPage from "./routes/settings"
 import UserPage from "./routes/user"
 import WAFPage from "./routes/waf"
+import IdxTemplatesPage from "./routes/idx-templates"
+import IdxConfigsPage from "./routes/idx-configs"
 
 const router = createBrowserRouter([
     {
@@ -145,6 +147,14 @@ const router = createBrowserRouter([
             {
                 path: "/dashboard/settings/online-user",
                 element: <OnlineUserPage />,
+            },
+            {
+                path: "/dashboard/idx/templates",
+                element: <IdxTemplatesPage />,
+            },
+            {
+                path: "/dashboard/idx/configs",
+                element: <IdxConfigsPage />,
             },
         ],
     },

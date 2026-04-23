@@ -10,6 +10,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, ComponentProps<"textarea">>(
                     className,
                 )}
                 ref={ref}
+                spellCheck={false}
                 {...props}
             />
         )

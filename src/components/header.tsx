@@ -49,6 +49,7 @@ const pages = [
     { href: "/dashboard/ddns", label: i18next.t("DDNS") },
     { href: "/dashboard/nat", label: i18next.t("NATT") },
     { href: "/dashboard/server-group", label: i18next.t("Group") },
+    { href: "/dashboard/idx/templates", label: i18next.t("IDX") },
 ]
 
 export default function Header() {
@@ -243,6 +244,15 @@ export default function Header() {
                                     className={navigationMenuTriggerStyle()}
                                 >
                                     <Link to="/dashboard/server-group">{t("Group")}</Link>
+                                </NzNavigationMenuLink>
+                            </NavigationMenuItem>
+                            <NavigationMenuItem>
+                                <NzNavigationMenuLink
+                                    asChild
+                                    active={location.pathname.startsWith("/dashboard/idx")}
+                                    className={navigationMenuTriggerStyle()}
+                                >
+                                    <Link to="/dashboard/idx/templates">{t("IDX")}</Link>
                                 </NzNavigationMenuLink>
                             </NavigationMenuItem>
                         </>
