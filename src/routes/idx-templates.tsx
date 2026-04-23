@@ -338,8 +338,13 @@ function TemplateACLHeaderDialog({ templateIds }: { templateIds: number[] }) {
                     icon="cog"
                     aria-label={t("ACL")}
                     disabled={templateIds.length < 1}
-                    variant={resolvedTheme === "dark" ? "outline" : "default"}
-                    className={templateIds.length < 1 ? "disabled:opacity-100" : undefined}
+                    variant="default"
+                    className={[
+                        "disabled:opacity-100",
+                        resolvedTheme === "dark"
+                            ? "bg-white text-black hover:bg-white/90"
+                            : "bg-black text-white hover:bg-black/90",
+                    ].join(" ")}
                 />
             </DialogTrigger>
             <DialogContent className="w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] sm:max-w-4xl">
