@@ -1109,6 +1109,7 @@ export default function IdxNodeGroupPage() {
                         <IconButton
                             icon="trash"
                             aria-label={t("Delete")}
+                            variant="destructive"
                             disabled={!selectedBatchIds.length}
                             onClick={async () => {
                                 try {
