@@ -11,12 +11,22 @@ import { ServerConfigCard } from "@/components/server-config"
 import { ServerConfigCardBatch } from "@/components/server-config-batch"
 import { TerminalButton } from "@/components/terminal"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Input } from "@/components/ui/input"
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
 import {
     Table,
     TableBody,
@@ -30,10 +40,19 @@ import { useServer } from "@/hooks/useServer"
 import { joinIP } from "@/lib/utils"
 import { ModelServerTaskResponse, ModelServer as Server } from "@/types"
 import { ColumnDef, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table"
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import useSWR from "swr"
+
+function isServerOnline(s: Server) {
+    const v = s.last_active
+    if (!v) return false
+    const t = new Date(v).getTime()
+    if (Number.isNaN(t)) return false
+    // Consider online if active within last 2 minutes.
+    return Date.now() - t <= 2 * 60 * 1000
+}
 
 export default function ServerPage() {
     const { t } = useTranslation()
@@ -42,6 +61,15 @@ export default function ServerPage() {
         revalidateOnReconnect: false,
     })
     const { serverGroups } = useServer()
+
+    const [filterName, setFilterName] = useState("")
+    const [filterGroupId, setFilterGroupId] = useState<string>("all")
+    const [filterStatus, setFilterStatus] = useState<"all" | "online" | "offline">("all")
+    const [filterNameEnabled, setFilterNameEnabled] = useState(false)
+    const [filterGroupEnabled, setFilterGroupEnabled] = useState(false)
+    const [filterStatusEnabled, setFilterStatusEnabled] = useState(false)
+    const [sortBy, setSortBy] = useState<"name" | "id" | "last_active">("name")
+    const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc")
 
     useEffect(() => {
         if (error)
@@ -85,7 +113,19 @@ export default function ServerPage() {
             accessorFn: (row) => row.name,
             cell: ({ row }) => {
                 const s = row.original
-                return <div className="max-w-24 whitespace-normal break-words">{s.name}</div>
+                const online = isServerOnline(s)
+                return (
+                    <div className="max-w-32 whitespace-normal break-words flex items-center gap-2">
+                        <span
+                            className={[
+                                "inline-block h-2.5 w-2.5 rounded-full shrink-0",
+                                online ? "bg-emerald-500" : "bg-rose-500",
+                            ].join(" ")}
+                            title={online ? "online" : "offline"}
+                        />
+                        <span className="break-words">{s.name}</span>
+                    </div>
+                )
             },
         },
         {
@@ -182,8 +222,61 @@ export default function ServerPage() {
     ]
 
     const dataCache = useMemo(() => {
-        return data ?? []
-    }, [data])
+        const list = data ?? []
+        const nameQ = filterNameEnabled ? filterName.trim().toLowerCase() : ""
+        const groupId = filterGroupEnabled && filterGroupId !== "all" ? parseInt(filterGroupId) : null
+
+        const filtered = list.filter((s) => {
+            if (nameQ) {
+                const name = (s.name ?? "").toLowerCase()
+                if (!name.includes(nameQ)) return false
+            }
+            if (filterStatusEnabled && filterStatus !== "all") {
+                const online = isServerOnline(s)
+                if (filterStatus === "online" && !online) return false
+                if (filterStatus === "offline" && online) return false
+            }
+            if (groupId != null && !Number.isNaN(groupId)) {
+                const inGroup =
+                    serverGroups?.some((sg) => sg.group.id === groupId && sg.servers?.includes(s.id)) ?? false
+                if (!inGroup) return false
+            }
+            return true
+        })
+
+        const getKey = (s: Server) => {
+            switch (sortBy) {
+                case "id":
+                    return s.id
+                case "last_active": {
+                    const t = new Date(s.last_active || 0).getTime()
+                    return Number.isNaN(t) ? 0 : t
+                }
+                case "name":
+                default:
+                    return (s.name ?? "").toLowerCase()
+            }
+        }
+        const dir = sortOrder === "asc" ? 1 : -1
+        return [...filtered].sort((a, b) => {
+            const ka = getKey(a) as any
+            const kb = getKey(b) as any
+            if (ka < kb) return -1 * dir
+            if (ka > kb) return 1 * dir
+            return 0
+        })
+    }, [
+        data,
+        filterNameEnabled,
+        filterGroupEnabled,
+        filterStatusEnabled,
+        filterName,
+        filterGroupId,
+        filterStatus,
+        serverGroups,
+        sortBy,
+        sortOrder,
+    ])
 
     const table = useReactTable({
         data: dataCache,
@@ -205,6 +298,133 @@ export default function ServerPage() {
                         mutate: mutate,
                     }}
                 >
+                    <Popover>
+                        <PopoverTrigger asChild>
+                            <IconButton icon="cog" variant="outline" aria-label="Filter" />
+                        </PopoverTrigger>
+                        <PopoverContent align="end" className="w-80">
+                            <div className="space-y-4">
+                                <div className="space-y-2">
+                                    <div className="text-sm font-medium">Filter</div>
+                                    <div className="flex flex-wrap gap-3">
+                                        <label className="flex items-center gap-2 text-sm">
+                                            <Checkbox
+                                                checked={filterNameEnabled}
+                                                onCheckedChange={(v) => setFilterNameEnabled(!!v)}
+                                            />
+                                            {t("Name")}
+                                        </label>
+                                        <label className="flex items-center gap-2 text-sm">
+                                            <Checkbox
+                                                checked={filterGroupEnabled}
+                                                onCheckedChange={(v) => setFilterGroupEnabled(!!v)}
+                                            />
+                                            {t("Group")}
+                                        </label>
+                                        <label className="flex items-center gap-2 text-sm">
+                                            <Checkbox
+                                                checked={filterStatusEnabled}
+                                                onCheckedChange={(v) => setFilterStatusEnabled(!!v)}
+                                            />
+                                            Status
+                                        </label>
+                                    </div>
+                                </div>
+                                {filterNameEnabled ? (
+                                    <>
+                                        <div className="space-y-2">
+                                            <div className="text-sm font-medium">{t("Name")}</div>
+                                            <Input
+                                                value={filterName}
+                                                placeholder="search..."
+                                                onChange={(e) => setFilterName(e.target.value)}
+                                            />
+                                        </div>
+                                    </>
+                                ) : null}
+                                {filterGroupEnabled ? (
+                                    <>
+                                        <div className="space-y-2">
+                                            <div className="text-sm font-medium">{t("Group")}</div>
+                                            <Select value={filterGroupId} onValueChange={setFilterGroupId}>
+                                                <SelectTrigger>
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="all">All</SelectItem>
+                                                    {(serverGroups || []).map((sg) => (
+                                                        <SelectItem key={sg.group.id} value={String(sg.group.id)}>
+                                                            {sg.group.name} (#{sg.group.id})
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    </>
+                                ) : null}
+                                {filterStatusEnabled ? (
+                                    <>
+                                        <div className="space-y-2">
+                                            <div className="text-sm font-medium">Status</div>
+                                            <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as any)}>
+                                                <SelectTrigger>
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="all">All</SelectItem>
+                                                    <SelectItem value="online">Online</SelectItem>
+                                                    <SelectItem value="offline">Offline</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    </>
+                                ) : null}
+                                <div className="space-y-2">
+                                    <div className="text-sm font-medium">Sort by</div>
+                                    <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
+                                        <SelectTrigger>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="name">Name</SelectItem>
+                                            <SelectItem value="id">ID</SelectItem>
+                                            <SelectItem value="last_active">Last active</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <div className="text-sm font-medium">Sort order</div>
+                                    <Select value={sortOrder} onValueChange={(v) => setSortOrder(v as any)}>
+                                        <SelectTrigger>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="asc">Asc</SelectItem>
+                                            <SelectItem value="desc">Desc</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="pt-1">
+                                    <Button
+                                        variant="secondary"
+                                        className="w-full"
+                                        onClick={() => {
+                                            setFilterNameEnabled(false)
+                                            setFilterGroupEnabled(false)
+                                            setFilterStatusEnabled(false)
+                                            setFilterName("")
+                                            setFilterGroupId("all")
+                                            setFilterStatus("all")
+                                            setSortBy("name")
+                                            setSortOrder("asc")
+                                        }}
+                                    >
+                                        Clear
+                                    </Button>
+                                </div>
+                            </div>
+                        </PopoverContent>
+                    </Popover>
                     <IconButton
                         icon="update"
                         onClick={async () => {
