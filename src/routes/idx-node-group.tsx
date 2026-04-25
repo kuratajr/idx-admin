@@ -319,8 +319,11 @@ function BatchEditDialog({
             })
 
             // delete old batch rows
-            const oldRows = await getConfigAssignmentBatchDetail(batch.batch_id)
-            await deleteConfigAssignments(oldRows.map((x) => x.id))
+            const oldRows = (await getConfigAssignmentBatchDetail(batch.batch_id)) ?? []
+            const oldIds = oldRows.map((x) => x.id).filter((id) => typeof id === "number")
+            if (oldIds.length) {
+                await deleteConfigAssignments(oldIds)
+            }
 
             await onDone()
             onOpenChange(false)

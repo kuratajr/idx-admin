@@ -75,6 +75,8 @@
     "PermissionDenied": "Permission denied",
     "MissingVar": "Missing var",
     "NodeGroup": "Node/Group",
+    "MetaData": "Meta Data",
+    "Reset": "Reset",
     "SelectConfig": "Select config",
     "TargetType": "Target type",
     "Target": "Target",

@@ -32,6 +32,7 @@ import WAFPage from "./routes/waf"
 import IdxTemplatesPage from "./routes/idx-templates"
 import IdxConfigsPage from "./routes/idx-configs"
 import IdxNodeGroupPage from "./routes/idx-node-group"
+import IdxMetaDataPage from "./routes/idx-meta-data"
 
 const router = createBrowserRouter([
     {
@@ -160,6 +161,10 @@ const router = createBrowserRouter([
             {
                 path: "/dashboard/idx/node-group",
                 element: <IdxNodeGroupPage />,
+            },
+            {
+                path: "/dashboard/idx/meta-data",
+                element: <IdxMetaDataPage />,
             },
         ],
     },
