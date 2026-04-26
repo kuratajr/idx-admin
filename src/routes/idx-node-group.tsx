@@ -1098,8 +1098,10 @@ export default function IdxNodeGroupPage() {
 
     return (
         <div className="px-3">
-            <div className="flex mt-6 mb-4">
-                <IdxTab className="flex-1 mr-4 sm:max-w-[40%]" />
+            <div className="flex mt-6 mb-4 items-center gap-2">
+                <div className="flex-1 min-w-0">
+                    <IdxTab />
+                </div>
                 {isAdmin && (
                     <div className="flex ml-auto self-end sm:self-auto gap-2 flex-wrap shrink-0">
                         <AssignmentUpsertDialog

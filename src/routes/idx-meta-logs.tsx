@@ -125,8 +125,10 @@ export default function IdxMetaLogsPage() {
 
     return (
         <div className="px-3 pb-4">
-            <div className="mt-6 mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <IdxTab className="sm:flex-1 sm:mr-4 sm:max-w-[52%]" />
+            <div className="mt-6 mb-4 flex items-center gap-2">
+                <div className="flex-1 min-w-0">
+                    <IdxTab />
+                </div>
                 <div className="flex flex-wrap gap-2 sm:ml-auto">
                     <IconButton icon="update" aria-label={t("Refresh")} title={t("Refresh")} onClick={async () => mutate()} />
                 </div>
