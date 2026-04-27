@@ -27,6 +27,9 @@ export const IdxTab = ({ className }: { className?: string }) => {
                     <TabsTrigger className="shrink-0 rounded-lg" value="/dashboard/idx/meta-logs" asChild>
                         <Link to="/dashboard/idx/meta-logs">{t("MetaLogs")}</Link>
                     </TabsTrigger>
+                    <TabsTrigger className="shrink-0 rounded-lg" value="/dashboard/idx/oauth2-gg" asChild>
+                        <Link to="/dashboard/idx/oauth2-gg">{t("OAuth2GG")}</Link>
+                    </TabsTrigger>
                 </TabsList>
                 {/* subtle edge fades to hint scroll */}
                 <div className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-muted/40 to-transparent sm:hidden" />

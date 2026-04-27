@@ -77,6 +77,7 @@
     "NodeGroup": "Node/Group",
     "MetaData": "Meta Data",
     "MetaLogs": "Meta Logs",
+    "OAuth2GG": "OAuth2 GG",
     "Reset": "Reset",
     "SelectConfig": "Select config",
     "TargetType": "Target type",

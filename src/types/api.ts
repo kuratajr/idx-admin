@@ -517,6 +517,14 @@ export interface ModelServer {
     name: string
     /** 管理员可见备注 */
     note: string
+    /** GCP Workstations access token (nullable) */
+    token_gcp?: string
+    /** GCP Workstations resource name (nullable) */
+    workstation_gcp?: string
+    /** OAuth2 google credential id mapped to this server (nullable) */
+    oauth2_gg_id?: number
+    /** OAuth2 google credential ids mapped to this server (nullable) */
+    oauth2_gg_ids?: number[]
     override_ddns_domains?: Record<string, string[]>
     /** 公开备注 */
     public_note: string
@@ -545,6 +553,10 @@ export interface ModelServerForm {
     name: string
     /** 管理员可见备注 */
     note?: string
+    /** OAuth2 google credential id mapped to this server (nullable) */
+    oauth2_gg_id?: number
+    /** OAuth2 google credential ids mapped to this server (nullable) */
+    oauth2_gg_ids?: number[]
     override_ddns_domains?: Record<string, string[]>
     /** 公开备注 */
     public_note?: string

@@ -9,6 +9,7 @@ import { NoteMenu } from "@/components/note-menu"
 import { ServerCard } from "@/components/server"
 import { ServerConfigCard } from "@/components/server-config"
 import { ServerConfigCardBatch } from "@/components/server-config-batch"
+import { ServerGcpTokenMenuItem } from "@/components/server-gcp-token"
 import { TerminalButton } from "@/components/terminal"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
@@ -206,6 +207,7 @@ export default function ServerPage() {
                                     <DropdownMenuItem asChild>
                                         <TerminalButton id={s.id} menuItem />
                                     </DropdownMenuItem>
+                                    <ServerGcpTokenMenuItem server={s} mutate={mutate} />
                                     <DropdownMenuItem asChild>
                                         <ServerConfigCard sid={s.id} variant="ghost" menuItem />
                                     </DropdownMenuItem>

@@ -8,8 +8,31 @@ import {
 
 import { FetcherMethod, fetcher } from "./api"
 
+export type GenerateGcpAccessTokenBody = {
+    workstation?: string
+    ttl?: string
+    oauth2_gg_id?: number
+}
+
+export type GenerateGcpAccessTokenResult = {
+    workstation: string
+    access_token: string
+    expire_time?: string
+}
+
 export const updateServer = async (id: number, data: ModelServerForm): Promise<void> => {
     return fetcher<void>(FetcherMethod.PATCH, `/api/v1/server/${id}`, data)
+}
+
+export const generateServerGcpAccessToken = async (
+    id: number,
+    body?: GenerateGcpAccessTokenBody,
+): Promise<GenerateGcpAccessTokenResult> => {
+    return fetcher<GenerateGcpAccessTokenResult>(
+        FetcherMethod.POST,
+        `/api/v1/server/${id}/gcp/access-token`,
+        body ?? null,
+    )
 }
 
 export const deleteServer = async (id: number[]): Promise<void> => {

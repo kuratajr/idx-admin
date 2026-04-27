@@ -34,6 +34,7 @@ import IdxConfigsPage from "./routes/idx-configs"
 import IdxNodeGroupPage from "./routes/idx-node-group"
 import IdxMetaDataPage from "./routes/idx-meta-data"
 import IdxMetaLogsPage from "./routes/idx-meta-logs"
+import IdxOauth2GGPage from "./routes/idx-oauth2-gg"
 
 const router = createBrowserRouter([
     {
@@ -170,6 +171,10 @@ const router = createBrowserRouter([
             {
                 path: "/dashboard/idx/meta-logs",
                 element: <IdxMetaLogsPage />,
+            },
+            {
+                path: "/dashboard/idx/oauth2-gg",
+                element: <IdxOauth2GGPage />,
             },
         ],
     },

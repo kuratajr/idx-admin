@@ -1,4 +1,5 @@
 import { updateServer } from "@/api/server"
+import { listMyOauth2Credentials, type Oauth2Credential } from "@/api/oauth2-vault"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -34,6 +35,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { IconButton } from "@/components/xui/icon-button"
+import { MultiSelect } from "@/components/xui/multi-select"
 import {
     type PublicNote,
     PublicNoteSchema,
@@ -50,11 +52,12 @@ import { asOptionalField } from "@/lib/utils"
 import { ModelServer } from "@/types"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { HelpCircle } from "lucide-react"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { KeyedMutator } from "swr"
+import useSWR from "swr"
 import { z } from "zod"
 
 interface ServerCardProps {
@@ -87,6 +90,7 @@ const serverFormSchema = z.object({
     enable_ddns: asOptionalField(z.boolean()),
     ddns_profiles: asOptionalField(z.array(z.number())),
     ddns_profiles_raw: asOptionalField(z.string()),
+    oauth2_gg_ids: asOptionalField(z.array(z.coerce.number().int().nonnegative())),
     override_ddns_domains: asOptionalField(z.record(z.string(), z.array(z.string()))),
     override_ddns_domains_raw: asOptionalField(
         z.string().refine(
@@ -115,6 +119,12 @@ export const ServerCard: React.FC<ServerCardProps> = ({ data, mutate }) => {
             override_ddns_domains_raw: data.override_ddns_domains
                 ? JSON.stringify(data.override_ddns_domains)
                 : undefined,
+            oauth2_gg_ids:
+                (data as any)?.oauth2_gg_ids?.length
+                    ? (data as any).oauth2_gg_ids
+                    : (data as any)?.oauth2_gg_id
+                      ? [(data as any).oauth2_gg_id]
+                      : undefined,
         },
         resetOptions: {
             keepDefaultValues: false,
@@ -122,6 +132,26 @@ export const ServerCard: React.FC<ServerCardProps> = ({ data, mutate }) => {
     })
 
     const [open, setOpen] = useState(false)
+
+    const { data: oauth2Creds } = useSWR<Oauth2Credential[]>(
+        open ? "/api/v1/oauth2/my-credentials?provider=google" : null,
+        async () => {
+            const mine = await listMyOauth2Credentials()
+            return (mine || []).filter((x) => (x.provider || "").toLowerCase() === "google" && !x.revoked)
+        },
+        { revalidateOnFocus: false, revalidateOnReconnect: false },
+    )
+
+    const oauth2Options = useMemo(() => {
+        return (oauth2Creds || []).map((c) => {
+            return {
+                value: String(c.id),
+                label: c.email
+                    ? `${c.email} (#${c.id})`
+                    : `${c.display_name || c.external_account_id || "google"} (#${c.id})`,
+            }
+        })
+    }, [oauth2Creds])
 
     const [publicNoteObj, setPublicNoteObj] = useState<PublicNote>(
         parsePublicNote(data?.public_note),
@@ -170,6 +200,14 @@ export const ServerCard: React.FC<ServerCardProps> = ({ data, mutate }) => {
                 : undefined
             values.override_ddns_domains = values.override_ddns_domains_raw
                 ? JSON.parse(values.override_ddns_domains_raw)
+                : undefined
+
+            // oauth2_gg_ids semantics:
+            // - omit (undefined): keep existing list
+            // - []: clear all mappings
+            // - [id...]: replace mappings; backend will set oauth2_gg_id default = first id
+            values.oauth2_gg_ids = Array.isArray(values.oauth2_gg_ids)
+                ? values.oauth2_gg_ids
                 : undefined
 
             if (publicNoteMode === "raw") {
@@ -225,6 +263,12 @@ export const ServerCard: React.FC<ServerCardProps> = ({ data, mutate }) => {
                 override_ddns_domains_raw: data.override_ddns_domains
                     ? JSON.stringify(data.override_ddns_domains)
                     : undefined,
+                oauth2_gg_ids:
+                    (data as any)?.oauth2_gg_ids?.length
+                        ? (data as any).oauth2_gg_ids
+                        : (data as any)?.oauth2_gg_id
+                          ? [(data as any).oauth2_gg_id]
+                          : undefined,
             })
             setPublicNoteObj(parsePublicNote(data?.public_note))
             setPublicNoteRaw(data?.public_note ?? "")
@@ -273,6 +317,42 @@ export const ServerCard: React.FC<ServerCardProps> = ({ data, mutate }) => {
                                             <FormLabel>{t("Weight")}</FormLabel>
                                             <FormControl>
                                                 <Input type="number" placeholder="0" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name="oauth2_gg_ids"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <div className="flex items-center justify-between">
+                                                <FormLabel>{t("OAuth2GG")}</FormLabel>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    className="text-xs px-2 py-0 h-7"
+                                                    onClick={() => field.onChange([])}
+                                                >
+                                                    {t("Clear")}
+                                                </Button>
+                                            </div>
+                                            <FormControl>
+                                                <MultiSelect
+                                                    key={`oauth2-gg-${Array.isArray(field.value) ? field.value.join(",") : "none"}`}
+                                                    options={oauth2Options}
+                                                    placeholder={t("Search")}
+                                                    defaultValue={(Array.isArray(field.value) ? field.value : []).map(String)}
+                                                    onValueChange={(vals) => {
+                                                        const nums = (vals || [])
+                                                            .map((x) => parseInt(x, 10))
+                                                            .filter((n) => !Number.isNaN(n))
+                                                        field.onChange(nums)
+                                                    }}
+                                                    className="w-full"
+                                                    maxCount={3}
+                                                />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
