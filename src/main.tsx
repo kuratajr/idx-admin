@@ -35,6 +35,9 @@ import IdxNodeGroupPage from "./routes/idx-node-group"
 import IdxMetaDataPage from "./routes/idx-meta-data"
 import IdxMetaLogsPage from "./routes/idx-meta-logs"
 import IdxOauth2GGPage from "./routes/idx-oauth2-gg"
+import XtproOverviewPage from "./routes/xtpro-overview"
+import XtproTunnelsPage from "./routes/xtpro-tunnels"
+import XtproUsersPage from "./routes/xtpro-users"
 
 const router = createBrowserRouter([
     {
@@ -175,6 +178,18 @@ const router = createBrowserRouter([
             {
                 path: "/dashboard/idx/oauth2-gg",
                 element: <IdxOauth2GGPage />,
+            },
+            {
+                path: "/dashboard/xtpro/overview",
+                element: <XtproOverviewPage />,
+            },
+            {
+                path: "/dashboard/xtpro/tunnels",
+                element: <XtproTunnelsPage />,
+            },
+            {
+                path: "/dashboard/xtpro/users",
+                element: <XtproUsersPage />,
             },
         ],
     },

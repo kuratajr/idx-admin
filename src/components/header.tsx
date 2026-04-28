@@ -50,6 +50,7 @@ const pages = [
     { href: "/dashboard/nat", label: i18next.t("NATT") },
     { href: "/dashboard/server-group", label: i18next.t("Group") },
     { href: "/dashboard/idx/templates", label: i18next.t("IDX") },
+    { href: "/dashboard/xtpro/overview", label: i18next.t("XTPro") },
 ]
 
 export default function Header() {
@@ -253,6 +254,15 @@ export default function Header() {
                                     className={navigationMenuTriggerStyle()}
                                 >
                                     <Link to="/dashboard/idx/templates">{t("IDX")}</Link>
+                                </NzNavigationMenuLink>
+                            </NavigationMenuItem>
+                            <NavigationMenuItem>
+                                <NzNavigationMenuLink
+                                    asChild
+                                    active={location.pathname.startsWith("/dashboard/xtpro")}
+                                    className={navigationMenuTriggerStyle()}
+                                >
+                                    <Link to="/dashboard/xtpro/overview">{t("XTPro")}</Link>
                                 </NzNavigationMenuLink>
                             </NavigationMenuItem>
                         </>
