@@ -9,6 +9,7 @@ import { NoteMenu } from "@/components/note-menu"
 import { ServerCard } from "@/components/server"
 import { ServerConfigCard } from "@/components/server-config"
 import { ServerConfigCardBatch } from "@/components/server-config-batch"
+import { ServerTunnelCard } from "@/components/server-tunnel"
 import { ServerGcpTokenMenuItem } from "@/components/server-gcp-token"
 import { TerminalButton } from "@/components/terminal"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -188,6 +189,7 @@ export default function ServerPage() {
             header: t("Actions"),
             cell: ({ row }) => {
                 const s = row.original
+                const online = isServerOnline(s)
                 return (
                     <ActionButtonGroup
                         className="flex gap-2"
@@ -210,6 +212,9 @@ export default function ServerPage() {
                                     <ServerGcpTokenMenuItem server={s} mutate={mutate} />
                                     <DropdownMenuItem asChild>
                                         <ServerConfigCard sid={s.id} variant="ghost" menuItem />
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <ServerTunnelCard sid={s.id} variant="ghost" menuItem hintOffline={!online} />
                                     </DropdownMenuItem>
                                     <DropdownMenuItem asChild>
                                         <InstallCommandsMenu uuid={s.uuid} menuItem />
