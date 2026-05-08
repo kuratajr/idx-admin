@@ -57,21 +57,75 @@ function formatTrafficTick(d: Date) {
     return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })
 }
 
-function buildPolyline(points: TrafficPoint[], key: "uploadMB" | "downloadMB", maxY: number, height: number) {
-    if (!points.length) return ""
+type TrafficCoord = { x: number; y: number }
+
+function buildTrafficCoords(
+    points: TrafficPoint[],
+    key: "uploadMB" | "downloadMB",
+    maxY: number,
+    height: number,
+): TrafficCoord[] {
+    if (!points.length) return []
     const clamp = (v: number) => Math.max(0, Math.min(height, v))
-    const toPoint = (point: TrafficPoint, index: number) => {
-        const x = points.length === 1 ? 0 : (index / (points.length - 1)) * 100
+    const yAt = (point: TrafficPoint) => {
         const raw = point[key]
         const y = maxY <= 0 ? height : height - (raw / maxY) * height
-        return `${x},${clamp(y)}`
+        return clamp(y)
     }
     if (points.length === 1) {
-        const p = toPoint(points[0], 0)
-        const y = p.split(",")[1]
-        return `0,${y} 100,${y}`
+        const y = yAt(points[0])
+        return [
+            { x: 0, y },
+            { x: 100, y },
+        ]
     }
-    return points.map(toPoint).join(" ")
+    return points.map((point, index) => ({
+        x: (index / (points.length - 1)) * 100,
+        y: yAt(point),
+    }))
+}
+
+/** Marker positions at actual samples only (for dots). */
+function buildMarkerCoords(
+    points: TrafficPoint[],
+    key: "uploadMB" | "downloadMB",
+    maxY: number,
+    height: number,
+): TrafficCoord[] {
+    if (!points.length) return []
+    const clamp = (v: number) => Math.max(0, Math.min(height, v))
+    const yAt = (point: TrafficPoint) => {
+        const raw = point[key]
+        const y = maxY <= 0 ? height : height - (raw / maxY) * height
+        return clamp(y)
+    }
+    if (points.length === 1) {
+        return [{ x: 50, y: yAt(points[0]) }]
+    }
+    return points.map((point, index) => ({
+        x: (index / (points.length - 1)) * 100,
+        y: yAt(point),
+    }))
+}
+
+/** Smooth cubic path through sampling points (Catmull-Rom–style tangents). */
+function smoothLinePath(pts: TrafficCoord[]): string {
+    if (pts.length === 0) return ""
+    if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`
+    if (pts.length === 2) return `M ${pts[0].x} ${pts[0].y} L ${pts[1].x} ${pts[1].y}`
+    let d = `M ${pts[0].x} ${pts[0].y}`
+    for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)]
+        const p1 = pts[i]
+        const p2 = pts[i + 1]
+        const p3 = pts[Math.min(pts.length - 1, i + 2)]
+        const cp1x = p1.x + (p2.x - p0.x) / 6
+        const cp1y = p1.y + (p2.y - p0.y) / 6
+        const cp2x = p2.x - (p3.x - p1.x) / 6
+        const cp2y = p2.y - (p3.y - p1.y) / 6
+        d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`
+    }
+    return d
 }
 
 export default function XtproOverviewPage() {
@@ -114,14 +168,24 @@ export default function XtproOverviewPage() {
         const vals = trafficPoints.flatMap((p) => [p.uploadMB, p.downloadMB])
         return Math.max(1, ...vals)
     }, [trafficPoints])
-    const uploadPolyline = useMemo(
-        () => buildPolyline(trafficPoints, "uploadMB", maxTrafficMB, 36),
+    const uploadCoords = useMemo(
+        () => buildTrafficCoords(trafficPoints, "uploadMB", maxTrafficMB, 36),
         [trafficPoints, maxTrafficMB],
     )
-    const downloadPolyline = useMemo(
-        () => buildPolyline(trafficPoints, "downloadMB", maxTrafficMB, 36),
+    const downloadCoords = useMemo(
+        () => buildTrafficCoords(trafficPoints, "downloadMB", maxTrafficMB, 36),
         [trafficPoints, maxTrafficMB],
     )
+    const uploadMarkers = useMemo(
+        () => buildMarkerCoords(trafficPoints, "uploadMB", maxTrafficMB, 36),
+        [trafficPoints, maxTrafficMB],
+    )
+    const downloadMarkers = useMemo(
+        () => buildMarkerCoords(trafficPoints, "downloadMB", maxTrafficMB, 36),
+        [trafficPoints, maxTrafficMB],
+    )
+    const uploadPath = useMemo(() => smoothLinePath(uploadCoords), [uploadCoords])
+    const downloadPath = useMemo(() => smoothLinePath(downloadCoords), [downloadCoords])
 
     useEffect(() => {
         if (!snap) return
@@ -183,55 +247,85 @@ export default function XtproOverviewPage() {
                             </div>
 
                             <div className="rounded-xl border bg-slate-950/40 p-3">
-                                <svg viewBox="0 0 100 36" className="w-full h-64">
+                                <svg viewBox="0 0 100 36" className="w-full h-64 text-muted-foreground">
+                                    {/* Grid kept for structure; fully invisible (opacity 0). */}
                                     {[0, 1, 2, 3, 4, 5].map((i) => {
                                         const y = i * 7.2
                                         return (
                                             <line
-                                                key={`h-${i}`}
+                                                key={`gh-${i}`}
                                                 x1="0"
                                                 y1={y}
                                                 x2="100"
                                                 y2={y}
                                                 stroke="currentColor"
-                                                strokeOpacity="0.14"
+                                                strokeOpacity={0}
                                                 strokeWidth="0.2"
                                             />
                                         )
                                     })}
                                     {trafficPoints.map((_, i) => {
-                                        const x = trafficPoints.length <= 1 ? 0 : (i / (trafficPoints.length - 1)) * 100
+                                        const x =
+                                            trafficPoints.length <= 1 ? 0 : (i / (trafficPoints.length - 1)) * 100
                                         return (
                                             <line
-                                                key={`v-${i}`}
+                                                key={`gv-${i}`}
                                                 x1={x}
                                                 y1="0"
                                                 x2={x}
                                                 y2="36"
                                                 stroke="currentColor"
-                                                strokeOpacity="0.08"
+                                                strokeOpacity={0}
                                                 strokeWidth="0.2"
                                             />
                                         )
                                     })}
-                                    {uploadPolyline ? (
-                                        <polyline
+                                    {uploadPath ? (
+                                        <path
                                             fill="none"
                                             stroke="#22d3ee"
                                             strokeWidth="0.45"
-                                            points={uploadPolyline}
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d={uploadPath}
                                             vectorEffect="non-scaling-stroke"
                                         />
                                     ) : null}
-                                    {downloadPolyline ? (
-                                        <polyline
+                                    {downloadPath ? (
+                                        <path
                                             fill="none"
                                             stroke="#34d399"
                                             strokeWidth="0.45"
-                                            points={downloadPolyline}
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d={downloadPath}
                                             vectorEffect="non-scaling-stroke"
                                         />
                                     ) : null}
+                                    {uploadMarkers.map((p, i) => (
+                                        <circle
+                                            key={`u-${i}`}
+                                            cx={p.x}
+                                            cy={p.y}
+                                            r={0.75}
+                                            fill="#0e749e"
+                                            stroke="#22d3ee"
+                                            strokeWidth={0.25}
+                                            vectorEffect="non-scaling-stroke"
+                                        />
+                                    ))}
+                                    {downloadMarkers.map((p, i) => (
+                                        <circle
+                                            key={`d-${i}`}
+                                            cx={p.x}
+                                            cy={p.y}
+                                            r={0.75}
+                                            fill="#047857"
+                                            stroke="#34d399"
+                                            strokeWidth={0.25}
+                                            vectorEffect="non-scaling-stroke"
+                                        />
+                                    ))}
                                 </svg>
                                 <div className="mt-2 flex justify-between gap-2 text-[10px] text-muted-foreground">
                                     {trafficPoints.length ? (
