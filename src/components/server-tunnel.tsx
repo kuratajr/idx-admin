@@ -13,7 +13,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { IconButton } from "@/components/xui/icon-button"
-import type { TunnelDesiredState } from "@/types"
+import type { TunnelDesiredState, TunnelProtocol } from "@/types"
 import useSetting from "@/hooks/useSetting"
 import { LinkIcon } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
@@ -32,7 +32,7 @@ function snapshotToString(v: unknown): string {
 
 type TunnelRow = {
     key: string
-    protocol: "tcp" | "udp" | "both"
+    protocol: TunnelProtocol
     localPort: string
     serverPort: string
     enabled: boolean
@@ -66,6 +66,12 @@ type TunnelReportItem = {
     assigned_remote_port?: number
     public_addr?: string
     // other fields ignored
+}
+
+function normalizeTunnelProtocol(raw: string): TunnelProtocol {
+    const p = raw.toLowerCase()
+    if (p === "udp" || p === "both") return p
+    return "tcp"
 }
 
 function parseLocalPort(localAddr?: string): number | null {
@@ -143,15 +149,12 @@ export const ServerTunnelCard = ({
                 return
             }
             const nextRows: TunnelRow[] = (parsed.tunnels || []).map((t, idx) => {
-                const proto = (t.protocol || "tcp").toLowerCase()
+                const proto = normalizeTunnelProtocol(t.protocol || "tcp")
                 const lp = parseLocalPort(t.local_addr)
                 const rp = typeof t.requested_port === "number" ? t.requested_port : 0
                 return {
                     key: `${t.id || idx}-${Date.now()}-${idx}`,
-                    protocol:
-                            proto === "udp" || proto === "both" || proto === "http" || proto === "https"
-                                ? (proto as any)
-                                : "tcp",
+                    protocol: proto,
                     localPort: lp ? String(lp) : "",
                     serverPort: rp ? String(rp) : "",
                     enabled: (t.state || "").toLowerCase() === "active",
@@ -376,7 +379,7 @@ export const ServerTunnelCard = ({
                                                 <select
                                                     value={r.protocol}
                                                     onChange={(e) => {
-                                                        const v = e.target.value as any
+                                                        const v = e.target.value as TunnelProtocol
                                                         setRows((prev) =>
                                                             prev.map((x) =>
                                                                 x.key === r.key ? { ...x, protocol: v } : x,
@@ -387,9 +390,7 @@ export const ServerTunnelCard = ({
                                                 >
                                                     <option value="tcp">tcp</option>
                                                     <option value="udp">udp</option>
-                                                    <option value="both">both (tcp+udp)</option>
-                                                    <option value="http">http</option>
-                                                    <option value="https">https</option>
+                                                    <option value="both">both</option>
                                                 </select>
                                                 <Input
                                                     value={r.localPort}
