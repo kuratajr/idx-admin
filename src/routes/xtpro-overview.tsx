@@ -1,4 +1,4 @@
-import { getXtproOverview, type XtproOverview } from "@/api/xtpro"
+import { getXtproOverview, listXtproTunnels, type XtproOverview, type XtproTunnelView } from "@/api/xtpro"
 import { XtproTab } from "@/components/xtpro-tab"
 import { Button } from "@/components/ui/button"
 import { IconButton } from "@/components/xui/icon-button"
@@ -57,16 +57,21 @@ function formatTrafficTick(d: Date) {
     return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })
 }
 
-function buildPolyline(points: TrafficPoint[], key: "uploadMB" | "downloadMB", maxY: number) {
+function buildPolyline(points: TrafficPoint[], key: "uploadMB" | "downloadMB", maxY: number, height: number) {
     if (!points.length) return ""
-    return points
-        .map((point, index) => {
-            const x = points.length === 1 ? 0 : (index / (points.length - 1)) * 100
-            const raw = point[key]
-            const y = maxY <= 0 ? 100 : 100 - (raw / maxY) * 100
-            return `${x},${Math.max(0, Math.min(100, y))}`
-        })
-        .join(" ")
+    const clamp = (v: number) => Math.max(0, Math.min(height, v))
+    const toPoint = (point: TrafficPoint, index: number) => {
+        const x = points.length === 1 ? 0 : (index / (points.length - 1)) * 100
+        const raw = point[key]
+        const y = maxY <= 0 ? height : height - (raw / maxY) * height
+        return `${x},${clamp(y)}`
+    }
+    if (points.length === 1) {
+        const p = toPoint(points[0], 0)
+        const y = p.split(",")[1]
+        return `0,${y} 100,${y}`
+    }
+    return points.map(toPoint).join(" ")
 }
 
 export default function XtproOverviewPage() {
@@ -82,6 +87,12 @@ export default function XtproOverviewPage() {
         { revalidateOnFocus: false, revalidateOnReconnect: false, refreshInterval: isAdmin ? 2000 : 0 },
     )
 
+    const { data: tunnels, error: tunnelsError } = useSWR<XtproTunnelView[]>(
+        isAdmin ? "/api/v1/xtpro/tunnels" : null,
+        async () => listXtproTunnels(),
+        { revalidateOnFocus: false, revalidateOnReconnect: false, refreshInterval: isAdmin ? 5000 : 0 },
+    )
+
     useEffect(() => {
         if (error)
             toast(t("Error"), {
@@ -89,19 +100,26 @@ export default function XtproOverviewPage() {
             })
     }, [error, t])
 
+    useEffect(() => {
+        if (tunnelsError)
+            toast(t("Error"), {
+                description: (tunnelsError as Error).message || t("Results.UnExpectedError"),
+            })
+    }, [tunnelsError, t])
+
     const snap = data?.snapshot
 
-    const tunnelPreview = useMemo(() => (snap?.tunnels ?? []).slice(0, 10), [snap?.tunnels])
+    const tunnelPreview = useMemo(() => (tunnels ?? snap?.tunnels ?? []).slice(0, 10), [tunnels, snap?.tunnels])
     const maxTrafficMB = useMemo(() => {
         const vals = trafficPoints.flatMap((p) => [p.uploadMB, p.downloadMB])
         return Math.max(1, ...vals)
     }, [trafficPoints])
     const uploadPolyline = useMemo(
-        () => buildPolyline(trafficPoints, "uploadMB", maxTrafficMB),
+        () => buildPolyline(trafficPoints, "uploadMB", maxTrafficMB, 36),
         [trafficPoints, maxTrafficMB],
     )
     const downloadPolyline = useMemo(
-        () => buildPolyline(trafficPoints, "downloadMB", maxTrafficMB),
+        () => buildPolyline(trafficPoints, "downloadMB", maxTrafficMB, 36),
         [trafficPoints, maxTrafficMB],
     )
 
