@@ -1,4 +1,4 @@
-export type TunnelProtocol = "tcp" | "udp" | "http" | "https"
+export type TunnelProtocol = "tcp" | "udp" | "both"
 
 export type TunnelConfig = {
     id: string

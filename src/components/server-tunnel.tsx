@@ -32,7 +32,7 @@ function snapshotToString(v: unknown): string {
 
 type TunnelRow = {
     key: string
-    protocol: "tcp" | "udp" | "http" | "https"
+    protocol: "tcp" | "udp" | "both"
     localPort: string
     serverPort: string
     enabled: boolean
@@ -149,7 +149,9 @@ export const ServerTunnelCard = ({
                 return {
                     key: `${t.id || idx}-${Date.now()}-${idx}`,
                     protocol:
-                        proto === "udp" || proto === "http" || proto === "https" ? (proto as any) : "tcp",
+                            proto === "udp" || proto === "both" || proto === "http" || proto === "https"
+                                ? (proto as any)
+                                : "tcp",
                     localPort: lp ? String(lp) : "",
                     serverPort: rp ? String(rp) : "",
                     enabled: (t.state || "").toLowerCase() === "active",
@@ -385,6 +387,7 @@ export const ServerTunnelCard = ({
                                                 >
                                                     <option value="tcp">tcp</option>
                                                     <option value="udp">udp</option>
+                                                    <option value="both">both (tcp+udp)</option>
                                                     <option value="http">http</option>
                                                     <option value="https">https</option>
                                                 </select>
